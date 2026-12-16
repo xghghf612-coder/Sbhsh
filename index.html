@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TikTok Viewer - عرض وتنزيل</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family: Arial, sans-serif; background:#111; color:#fff; padding:30px 15px; }
+  .container { max-width:600px; margin:auto; }
+  h1 { text-align:center; margin-bottom:5px; }
+  h1 span { color:#FE2C55; }
+  .sub { text-align:center; color:#888; margin-bottom:25px; font-size:14px; }
+  .search { display:flex; gap:10px; }
+  input { flex:1; padding:12px 15px; border-radius:10px; border:none; background:#222; color:#fff; font-size:16px; }
+  button { padding:12px 25px; background:#FE2C55; color:#fff; border:none; border-radius:10px; cursor:pointer; font-size:16px; font-weight:bold; }
+  button:hover { background:#d11f42; }
+  button:disabled { opacity:.5; cursor:wait; }
+
+  .profile { background:#1a1a1a; border-radius:15px; padding:25px; margin-top:25px; display:none; }
+  .profile-top { display:flex; align-items:center; gap:15px; flex-direction:column; }
+  .avatar { width:100px; height:100px; border-radius:50%; border:3px solid #FE2C55; }
+  .nickname { font-size:22px; font-weight:bold; }
+  .username { color:#888; }
+  .verified { color:#20D5EC; }
+  .bio { color:#ccc; font-size:14px; margin-top:8px; text-align:center; }
+  .stats { display:flex; justify-content:center; gap:15px; margin-top:20px; flex-wrap:wrap; }
+  .stat { background:#222; padding:12px 20px; border-radius:12px; text-align:center; min-width:90px; }
+  .stat b { display:block; font-size:18px; color:#FE2C55; }
+  .stat span { font-size:13px; color:#999; }
+
+  .videos { margin-top:20px; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .video-card { position:relative; cursor:pointer; }
+  .video-card img { width:100%; border-radius:10px; display:block; }
+  .views { position:absolute; bottom:8px; right:8px; background:rgba(0,0,0,.7); padding:2px 8px; border-radius:8px; font-size:12px; }
+
+  .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.9); z-index:100; justify-content:center; align-items:center; flex-direction:column; padding:20px; }
+  .modal video { max-width:90%; max-height:60vh; border-radius:12px; }
+  .modal-actions { display:flex; gap:12px; margin-top:15px; }
+  .btn-gray { background:#333; }
+  .close { position:absolute; top:15px; left:15px; font-size:28px; background:none; }
+
+  .loader { text-align:center; margin-top:20px; display:none; }
+  .spinner { width:40px; height:40px; border:4px solid #333; border-top-color:#FE2C55; border-radius:50%; animation:spin 1s linear infinite; margin:auto; }
+  @keyframes spin { to { transform:rotate(360deg);} }
+  .error { color:#FE2C55; text-align:center; margin-top:15px; display:none; }
+  @media(max-width:450px){ .stats{gap:8px} .stat{min-width:70px; padding:10px} }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎵 TikTok <span>Viewer</span></h1>
+  <p class="sub">جلب معلومات أي حساب + تنزيل الفيديوهات</p>
+
+  <div class="search">
+    <input id="user" placeholder="اسم المستخدم بدون @ مثال: tiktok" onkeydown="if(event.key==='Enter')fetchUser()">
+    <button id="btn" onclick="fetchUser()">بحث</button>
+  </div>
+
+  <div class="error" id="error"></div>
+  <div class="loader" id="loader"><div class="spinner"></div></div>
+
+  <div class="profile" id="profile"></div>
+
+  <div class="videos" id="videos"></div>
+</div>
+
+<div class="modal" id="modal" onclick="if(event.target===modal)closeModal()">
+  <button class="close" onclick="closeModal()">✖</button>
+  <video id="modalVideo" controls autoplay loop></video>
+  <div class="modal-actions">
+    <a id="dlBtn" download><button>⬇️ تنزيل بدون علامة مائية</button></a>
+    <a id="dlWm" download><button class="btn-gray">⬇️ مع علامة مائية</button></a>
+  </div>
+</div>
+
+<script>
+const API = 'https://www.tikwm.com/api/';
+const CDN = 'https://www.tikwm.com';
+
+function fmt(n){
+  if(n >= 1e9) return (n/1e9).toFixed(1)+'B';
+  if(n >= 1e6) return (n/1e6).toFixed(1)+'M';
+  if(n >= 1e3) return (n/1e3).toFixed(1)+'K';
+  return n;
+}
+
+async function fetchUser(){
+  const username = document.getElementById('user').value.trim().replace(/^@/,'');
+  const error = document.getElementById('error');
+  if(!username) { error.textContent='❌ اكتب اسم المستخدم'; error.style.display='block'; return; }
+  error.style.display='none';
+  document.getElementById('btn').disabled = true;
+  document.getElementById('loader').style.display='block';
+  document.getElementById('profile').style.display='none';
+  document.getElementById('videos').innerHTML='';
+
+  try {
+    const res = await fetch(API + 'user/info?unique_id=' + encodeURIComponent(username));
+    const data = await res.json();
+    if(!data.data || !data.data.user) throw 0;
+    const u = data.data.user, s = data.data.stats;
+
+    document.getElementById('profile').innerHTML = `
+      <div class="profile-top">
+        <img class="avatar" src="${u.avatar}" onerror="this.style.display='none'">
+        <div>
+          <div class="nickname">${u.nickname} ${u.verified?'<span class="verified">✔</span>':''}</div>
+          <div class="username">@${u.uniqueId}</div>
+        </div>
+      </div>
+      <div class="bio">${u.signature||''}</div>
+      <div class="stats">
+        <div class="stat"><b>${fmt(s.followerCount)}</b><span>متابعين</span></div>
+        <div class="stat"><b>${fmt(s.followingCount)}</b><span>يتابع</span></div>
+        <div class="stat"><b>${fmt(s.heartCount)}</b><span>إعجابات</span></div>
+        <div class="stat"><b>${fmt(s.videoCount)}</b><span>فيديوهات</span></div>
+      </div>`;
+    document.getElementById('profile').style.display='block';
+    loadVideos(username);
+  } catch(e){
+    error.textContent='❌ الحساب غير موجود أو خطأ في الاتصال';
+    error.style.display='block';
+  }
+  document.getElementById('loader').style.display='none';
+  document.getElementById('btn').disabled = false;
+}
+
+async function loadVideos(username){
+  try {
+    const res = await fetch(API + 'user/posts?unique_id=' + encodeURIComponent(username) + '&count=15');
+    const data = await res.json();
+    const videos = data.data?.videos || [];
+    const box = document.getElementById('videos');
+    box.innerHTML = videos.map(v => `
+      <div class="video-card" onclick="openVideo('${v.video_id}')">
+        <img src="${CDN + v.cover}" loading="lazy">
+        <div class="views">▶ ${fmt(v.play_count)}</div>
+      </div>`).join('');
+    window._videos = videos;
+  } catch(e){}
+}
+
+function openVideo(id){
+  const v = window._videos.find(x => x.video_id === id);
+  if(!v) return;
+  modal.style.display='flex';
+  modalVideo.src = CDN + v.play;
+  dlBtn.href = CDN + v.play;
+  dlWm.href = CDN + v.wmplay;
+}
+
+function closeModal(){
+  modal.style.display='none';
+  modalVideo.pause();
+}
+</script>
+</body>
+</html>
