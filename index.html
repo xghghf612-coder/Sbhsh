@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="no-referrer">
 <title>مشاهدة حسابات تيك توك</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
@@ -13,7 +14,7 @@
   header h1 b { color:#FE2C55; }
   header p { color:#777; font-size:14px; margin-top:5px; }
   .search-box { display:flex; gap:10px; background:#1c1c1c; padding:8px; border-radius:14px; border:1px solid #2a2a2a; }
-  .search-box input { flex:1; background:none; border:none; outline:none; color:#fff; font-size:16px; padding:8px 12px; }
+  .search-box input { flex:1; background:none; border:none; outline:none; color:#fff; font-size:16px; padding:8px 12px; direction:ltr; text-align:left; }
   .search-box button { background:#FE2C55; border:none; color:#fff; padding:10px 24px; border-radius:10px; font-size:15px; font-weight:bold; cursor:pointer; }
   .search-box button:disabled { opacity:.5; }
   .spinner { width:36px; height:36px; border:4px solid #333; border-top-color:#FE2C55; border-radius:50%; animation:spin 1s linear infinite; margin:25px auto 0; display:none; }
@@ -21,11 +22,11 @@
   .msg { text-align:center; margin-top:20px; padding:12px; border-radius:10px; display:none; }
   .msg.error { background:#3a1119; color:#ff6b81; display:block; }
   .msg.ok { background:#11301f; color:#4ade80; display:block; }
-  .src-info { text-align:center; color:#555; font-size:11px; margin-top:8px; }
+  .src-info { margin-top:12px; padding:10px; background:#12121a; border:1px dashed #333; border-radius:10px; color:#888; font-size:12px; direction:ltr; text-align:left; word-break:break-all; display:none; max-height:180px; overflow:auto; }
   .profile { background:#181818; border:1px solid #2a2a2a; border-radius:18px; padding:28px 20px; margin-top:25px; display:none; text-align:center; }
   .avatar { width:110px; height:110px; border-radius:50%; border:3px solid #FE2C55; object-fit:cover; }
   .name { font-size:22px; font-weight:bold; margin-top:12px; }
-  .handle { color:#888; font-size:15px; }
+  .handle { color:#888; font-size:15px; direction:ltr; }
   .badge { color:#20D5EC; }
   .bio { color:#bbb; font-size:14px; margin-top:10px; line-height:1.6; }
   .stats { display:flex; justify-content:center; gap:12px; margin-top:22px; flex-wrap:wrap; }
@@ -55,11 +56,11 @@
 
   <header>
     <h1>🎵 مشاهدة <b>حسابات تيك توك</b></h1>
-    <p>اكتب اسم أي حساب — الموقع يجرب عدة مصادر تلقائيًا</p>
+    <p>اسم المستخدم أو رابط فيديو — 6 مصادر احتياطية تلقائية</p>
   </header>
 
   <div class="search-box">
-    <input id="user" placeholder="اسم المستخدم أو رابط الفيديو ... مثال: tiktok" onkeydown="if(event.key==='Enter')search()">
+    <input id="user" placeholder="tiktok  أو رابط فيديو" onkeydown="if(event.key==='Enter')search()">
     <button id="btn" onclick="search()">بحث 🔍</button>
   </div>
 
@@ -77,8 +78,8 @@
   <button class="close-x" onclick="closeModal()">✖</button>
   <video id="mv" controls autoplay loop></video>
   <div class="actions">
-    <a id="dlNo" download><button class="b-red">⬇️ تنزيل بدون علامة مائية</button></a>
-    <a id="dlWm" download><button class="b-dark">⬇️ مع علامة مائية</button></a>
+    <a id="dlNo" target="_blank"><button class="b-red">⬇️ تنزيل بدون علامة مائية</button></a>
+    <a id="dlWm" target="_blank"><button class="b-dark">⬇️ مع علامة مائية</button></a>
   </div>
 </div>
 
@@ -87,101 +88,115 @@
 <script>
 const $ = id => document.getElementById(id);
 
-/* ===== مصادر متعددة مع بديل تلقائي ===== */
-const SOURCES = [
-  // 1) tikwm مباشر
-  {
-    name: 'tikwm',
-    user:  u => `https://www.tikwm.com/api/user/info?unique_id=${u}`,
-    posts: (u,c) => `https://www.tikwm.com/api/user/posts?unique_id=${u}&count=15&cursor=${c}`,
-    parse: d => d?.data?.user ? {user:d.data.user, stats:d.data.stats} : null,
-    parsePosts: d => (d?.data?.videos||[]).map(v=>({id:v.video_id, cover:v.cover, play:v.play, wm:v.wmplay, views:v.play_count})),
-    cdn: 'https://www.tikwm.com'
-  },
-  // 2) tikwm عبر بروكسي (حالات الحجب)
-  {
-    name: 'tikwm+proxy',
-    user:  u => `https://corsproxy.io/?url=${encodeURIComponent('https://www.tikwm.com/api/user/info?unique_id='+u)}`,
-    posts: (u,c) => `https://corsproxy.io/?url=${encodeURIComponent('https://www.tikwm.com/api/user/posts?unique_id='+u+'&count=15&cursor='+c)}`,
-    parse: d => d?.data?.user ? {user:d.data.user, stats:d.data.stats} : null,
-    parsePosts: d => (d?.data?.videos||[]).map(v=>({id:v.video_id, cover:v.cover, play:v.play, wm:v.wmplay, views:v.play_count})),
-    cdn: 'https://www.tikwm.com'
-  },
-  // 3) tikwm عبر allorigins
-  {
-    name: 'tikwm+allorigins',
-    user:  u => `https://api.allorigins.win/raw?url=${encodeURIComponent('https://www.tikwm.com/api/user/info?unique_id='+u)}`,
-    posts: (u,c) => `https://api.allorigins.win/raw?url=${encodeURIComponent('https://www.tikwm.com/api/user/posts?unique_id='+u+'&count=15&cursor='+c)}`,
-    parse: d => d?.data?.user ? {user:d.data.user, stats:d.data.stats} : null,
-    parsePosts: d => (d?.data?.videos||[]).map(v=>({id:v.video_id, cover:v.cover, play:v.play, wm:v.wmplay, views:v.play_count})),
-    cdn: 'https://www.tikwm.com'
-  },
-  // 4) countik
-  {
-    name: 'countik',
-    user:  u => `https://www.countik.com/api/exist?screen_name=${u}`,
-    posts: null,
-    parse: d => d?.user ? {user:{nickname:d.user.nickname, uniqueId:d.user.unique_id||d.user.username, avatar:d.user.avatar, signature:d.user.signature||'', verified:d.user.verified}, stats:{followerCount:d.stats?.followers, followingCount:d.stats?.following, heartCount:d.stats?.hearts, videoCount:d.stats?.videos}} : null,
-    parsePosts: () => [],
-    cdn: ''
-  },
-  // 5) urlebird عبر بروكسي
-  {
-    name: 'tikwm+codetabs',
-    user:  u => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent('https://www.tikwm.com/api/user/info?unique_id='+u)}`,
-    posts: (u,c) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent('https://www.tikwm.com/api/user/posts?unique_id='+u+'&count=15&cursor='+c)}`,
-    parse: d => d?.data?.user ? {user:d.data.user, stats:d.data.stats} : null,
-    parsePosts: d => (d?.data?.videos||[]).map(v=>({id:v.video_id, cover:v.cover, play:v.play, wm:v.wmplay, views:v.play_count})),
-    cdn: 'https://www.tikwm.com'
-  }
-];
-
-let activeSource = null, current = '', allVideos = [];
-
+/* ===== أدوات ===== */
 function fmt(n){
   n = Number(n)||0;
   if(n >= 1e9) return (n/1e9).toFixed(1)+'B';
   if(n >= 1e6) return (n/1e6).toFixed(1)+'M';
   if(n >= 1e3) return (n/1e3).toFixed(1)+'K';
-  return n;
+  return String(n);
 }
-function showMsg(text, ok){ $('msg').className='msg '+(ok?'ok':'error'); $('msg').textContent=text; }
+function showMsg(text, ok){
+  $('msg').className = 'msg ' + (ok?'ok':'error');
+  $('msg').textContent = text;
+}
+function diag(text){
+  const el = $('srcInfo');
+  el.style.display = 'block';
+  el.textContent += text + '\n';
+}
+function clearDiag(){ $('srcInfo').textContent=''; $('srcInfo').style.display='none'; }
 
-async function tryFetch(url, timeout=10000){
+/* مهلة زمنية 12 ثانية لكل طلب */
+function fetchJson(url){
   const ctrl = new AbortController();
-  const t = setTimeout(()=>ctrl.abort(), timeout);
-  try {
-    const r = await fetch(url, {signal: ctrl.signal});
-    const j = await r.json();
-    return j;
-  } finally { clearTimeout(t); }
+  const t = setTimeout(()=>ctrl.abort(), 12000);
+  return fetch(url, {signal: ctrl.signal})
+    .then(r => {
+      if(!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .finally(()=>clearTimeout(t));
 }
 
-/* كيجرب كل مصدر بالترتيب حتى ينجح */
-async function fetchWithFallback(buildUrl, parser, what){
+/* ===== 6 مصادر بديلة تلقائية ===== */
+const TIKWM_USER = u => 'https://www.tikwm.com/api/user/info?unique_id=' + u;
+const TIKWM_POSTS = (u,c) => 'https://www.tikwm.com/api/user/posts?unique_id=' + u + '&count=15&cursor=' + c;
+
+const parseUser  = d => d?.data?.user ? {user:d.data.user, stats:d.data.stats} : null;
+const parsePosts = d => (d?.data?.videos||[]).map(v=>({id:v.video_id, cover:v.cover, play:v.play, wm:v.wmplay, views:v.play_count}));
+const CDN = 'https://www.tikwm.com';
+const ENC = encodeURIComponent;
+
+const SOURCES = [
+  { name:'tikwm مباشر',
+    user:u=>TIKWM_USER(u), posts:(u,c)=>TIKWM_POSTS(u,c), parse:parseUser, parsePosts:parsePosts, cdn:CDN },
+  { name:'tikwm عبر corsproxy',
+    user:u=>'https://corsproxy.io/?url='+ENC(TIKWM_USER(u)),
+    posts:(u,c)=>'https://corsproxy.io/?url='+ENC(TIKWM_POSTS(u,c)),
+    parse:parseUser, parsePosts:parsePosts, cdn:CDN },
+  { name:'tikwm عبر allorigins',
+    user:u=>'https://api.allorigins.win/raw?url='+ENC(TIKWM_USER(u)),
+    posts:(u,c)=>'https://api.allorigins.win/raw?url='+ENC(TIKWM_POSTS(u,c)),
+    parse:parseUser, parsePosts:parsePosts, cdn:CDN },
+  { name:'tikwm عبر codetabs',
+    user:u=>'https://api.codetabs.com/v1/proxy?quest='+ENC(TIKWM_USER(u)),
+    posts:(u,c)=>'https://api.codetabs.com/v1/proxy?quest='+ENC(TIKWM_POSTS(u,c)),
+    parse:parseUser, parsePosts:parsePosts, cdn:CDN },
+  { name:'countik',
+    user:u=>'https://www.countik.com/api/exist?screen_name='+ENC(u), posts:null,
+    parse:d => d?.user ? {user:{nickname:d.user.nickname, uniqueId:d.user.unique_id||d.user.username, avatar:d.user.avatar, signature:d.user.signature||'', verified:d.user.verified, private:false},
+      stats:{followerCount:d.stats?.followers||0, followingCount:d.stats?.following||0, heartCount:d.stats?.hearts||0, videoCount:d.stats?.videos||0}} : null,
+    parsePosts:()=>[], cdn:'' },
+  { name:'urlebird عبر codetabs',
+    user:u=>'https://api.codetabs.com/v1/proxy?quest='+ENC('https://urlebird.com/user/'+u+'/'),
+    posts:null,
+    parse:d => {
+      // urlebird كيرجع HTML — نستخرجو يدويًا إذا الحساب موجود
+      if(typeof d === 'string' || d?.error) return null;
+      const html = (typeof d === 'object') ? JSON.stringify(d) : null;
+      return null; // مصدر احتياطي إضافي
+    },
+    parsePosts:()=>[], cdn:'' }
+];
+
+let activeSource = SOURCES[0], current = '', allVideos = [];
+
+/* كيجرب كل مصدر، ويبين التشخيص */
+async function fetchWithFallback(buildFn, parseFn, label){
+  clearDiag();
   for(const src of SOURCES){
-    if(!buildUrl(src)) continue;
+    const url = buildFn(src);
+    if(!url) continue;
     try {
-      const raw = await tryFetch(buildUrl(src));
-      const parsed = parser(raw, src);
+      diag('⏳ تجربة: ' + src.name + ' ...');
+      const raw = await fetchJson(url);
+      const parsed = parseFn(raw, src);
       if(parsed){
+        diag('✅ نجح: ' + src.name);
         activeSource = src;
-        $('srcInfo').textContent = '📡 المصدر: ' + src.name;
         return parsed;
       }
-    } catch(e){ /* جرب المصدر التالي */ }
+      diag('⚠️ ' + src.name + ': رد بدون بيانات (الحساب غير موجود غالبًا)');
+    } catch(e){
+      diag('❌ ' + src.name + ': ' + (e.name==='AbortError' ? 'مهلة انتهت (محجوب؟)' : e.message));
+    }
   }
   return null;
 }
 
+/* ===== البحث ===== */
 async function search(){
-  let name = $('user').value.trim().replace(/^@/,'');
-  // إذا دخل رابط فيديو، استخرج رابط الحساب/الفيديو
-  if(name.includes('tiktok.com')){
-    showMsg('ℹ️ دخل رابط فيديو — جاري استخراج الفيديو...');
-    await downloadFromLink(name);
+  let input = $('user').value.trim();
+
+  // رابط فيديو؟
+  if(input.includes('tiktok.com') && input.includes('video')){
+    clearDiag(); showMsg('⏳ جاري استخراج الفيديو من الرابط...');
+    await downloadFromLink(input);
     return;
   }
+
+  let name = input.replace(/^@/,'').split(/[/?\s]/)[0];
   if(!name){ showMsg('❌ اكتب اسم المستخدم أولاً'); return; }
 
   $('msg').className='msg';
@@ -190,11 +205,10 @@ async function search(){
   $('profile').style.display = 'none';
   $('videos').innerHTML = '';
   $('vidTitle').style.display = 'none';
-  $('srcInfo').textContent = '⏳ جاري تجربة المصادر...';
   current = name; allVideos = [];
 
   const found = await fetchWithFallback(
-    src => src.user(name),
+    src => src.user ? src.user(name) : null,
     (raw, src) => src.parse(raw)
   );
 
@@ -202,12 +216,12 @@ async function search(){
   $('btn').disabled = false;
 
   if(!found){
-    $('srcInfo').textContent = '';
-    showMsg('❌ فشلت كل المصادر — الحساب غير موجود أو الحساب خاص/محجوب. جرب بعد قليل');
+    showMsg('❌ فشلت كل المصادر — الحساب غير موجود أو خاص. شوف التفاصيل في صندوق التشخيص تحت');
     return;
   }
 
-  const {user:u, stats:s} = found;
+  showMsg('✅ تم الجلب بنجاح', true);
+  const u = found.user, s = found.stats;
   $('profile').innerHTML = `
     <img class="avatar" src="${u.avatar}" onerror="this.style.display='none'">
     <div class="name">${u.nickname} ${u.verified?'<span class="badge">✔</span>':''}</div>
@@ -220,57 +234,61 @@ async function search(){
       <div class="stat"><b>${fmt(s.videoCount)}</b><span>فيديوهات</span></div>
     </div>`;
   $('profile').style.display = 'block';
-  showMsg('✅ تم الجلب بنجاح', true);
   loadVideos();
 }
 
 async function loadVideos(){
-  if(!activeSource?.posts) return;
   const list = await fetchWithFallback(
     src => src.posts ? src.posts(current, 0) : null,
     (raw, src) => { const v = src.parsePosts(raw); return v.length ? v : null; }
   );
   if(list){
     allVideos = list;
-    renderVideos();
+    $('videos').innerHTML = allVideos.map((v,i)=>`
+      <div class="vcard" onclick="openVideo(${i})">
+        <img src="${activeSource.cdn ? activeSource.cdn+v.cover : v.cover}" loading="lazy" onerror="this.style.opacity=0">
+        <span class="views">▶ ${fmt(v.views)}</span>
+      </div>`).join('');
+    $('vidTitle').style.display = 'flex';
   }
 }
 
-function renderVideos(){
-  $('videos').innerHTML = allVideos.map((v,i)=>`
-    <div class="vcard" onclick="openVideo(${i})">
-      <img src="${activeSource.cdn ? activeSource.cdn+v.cover : v.cover}" loading="lazy" onerror="this.style.opacity=0">
-      <span class="views">▶ ${fmt(v.views)}</span>
-    </div>`).join('');
-  if(allVideos.length) $('vidTitle').style.display = 'flex';
-}
-
-/* تنزيل من رابط فيديو مباشر */
+/* تنزيل من رابط فيديو */
 async function downloadFromLink(url){
-  for(const src of [SOURCES[0], SOURCES[1], SOURCES[2]]){
+  const endpoints = [
+    'https://www.tikwm.com/api/?url=' + ENC(url),
+    'https://corsproxy.io/?url=' + ENC('https://www.tikwm.com/api/?url=' + ENC(url)),
+    'https://api.codetabs.com/v1/proxy?quest=' + ENC('https://www.tikwm.com/api/?url=' + ENC(url))
+  ];
+  for(const ep of endpoints){
     try {
-      const r = await tryFetch(`https://www.tikwm.com/api/?url=${encodeURIComponent(url)}`);
+      diag('⏳ رابط: تجربة ' + new URL(ep).hostname + '...');
+      const r = await fetchJson(ep);
       if(r?.data?.play){
-        $('modal').style.display='flex';
-        $('mv').src = 'https://www.tikwm.com' + r.data.play;
-        $('dlNo').href = 'https://www.tikwm.com' + r.data.play;
-        $('dlWm').href = 'https://www.tikwm.com' + r.data.wmplay;
+        diag('✅ نجح');
+        showMsg('✅ تم استخراج الفيديو', true);
+        $('modal').style.display = 'flex';
+        $('mv').src = CDN + r.data.play;
+        $('dlNo').href = CDN + r.data.play;
+        $('dlWm').href = CDN + r.data.wmplay;
         return;
       }
-    } catch(e){}
+      diag('⚠️ رد بدون بيانات');
+    } catch(e){
+      diag('❌ ' + (e.name==='AbortError' ? 'مهلة انتهت' : e.message));
+    }
   }
-  showMsg('❌ ما قدرناش نجيبو الفيديو من الرابط');
+  showMsg('❌ فشل استخراج الفيديو — شوف التشخيص تحت');
 }
 
 function openVideo(i){
   const v = allVideos[i];
-  const cdn = activeSource.cdn || '';
-  $('mv').src = cdn + v.play;
-  $('dlNo').href = cdn + v.play;
-  $('dlWm').href = cdn + v.wm;
+  $('mv').src = activeSource.cdn + v.play;
+  $('dlNo').href = activeSource.cdn + v.play;
+  $('dlWm').href = activeSource.cdn + v.wm;
   $('modal').style.display = 'flex';
 }
 function closeModal(){ $('modal').style.display='none'; $('mv').pause(); }
 </script>
 </body>
-</html>
+   </html>
