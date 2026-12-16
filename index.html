@@ -3,156 +3,215 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TikTok Viewer - عرض وتنزيل</title>
+<title>مشاهدة حسابات تيك توك</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { font-family: Arial, sans-serif; background:#111; color:#fff; padding:30px 15px; }
-  .container { max-width:600px; margin:auto; }
-  h1 { text-align:center; margin-bottom:5px; }
-  h1 span { color:#FE2C55; }
-  .sub { text-align:center; color:#888; margin-bottom:25px; font-size:14px; }
-  .search { display:flex; gap:10px; }
-  input { flex:1; padding:12px 15px; border-radius:10px; border:none; background:#222; color:#fff; font-size:16px; }
-  button { padding:12px 25px; background:#FE2C55; color:#fff; border:none; border-radius:10px; cursor:pointer; font-size:16px; font-weight:bold; }
-  button:hover { background:#d11f42; }
-  button:disabled { opacity:.5; cursor:wait; }
+  body { font-family:'Segoe UI', Tahoma, Arial; background:linear-gradient(180deg,#0a0a0a,#161616); color:#fff; min-height:100vh; padding:30px 15px; }
+  .container { max-width:640px; margin:auto; }
 
-  .profile { background:#1a1a1a; border-radius:15px; padding:25px; margin-top:25px; display:none; }
-  .profile-top { display:flex; align-items:center; gap:15px; flex-direction:column; }
-  .avatar { width:100px; height:100px; border-radius:50%; border:3px solid #FE2C55; }
-  .nickname { font-size:22px; font-weight:bold; }
-  .username { color:#888; }
-  .verified { color:#20D5EC; }
-  .bio { color:#ccc; font-size:14px; margin-top:8px; text-align:center; }
-  .stats { display:flex; justify-content:center; gap:15px; margin-top:20px; flex-wrap:wrap; }
-  .stat { background:#222; padding:12px 20px; border-radius:12px; text-align:center; min-width:90px; }
-  .stat b { display:block; font-size:18px; color:#FE2C55; }
-  .stat span { font-size:13px; color:#999; }
+  /* الهيدر */
+  header { text-align:center; margin-bottom:30px; }
+  header h1 { font-size:28px; }
+  header h1 b { color:#FE2C55; }
+  header p { color:#777; font-size:14px; margin-top:5px; }
 
-  .videos { margin-top:20px; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
-  .video-card { position:relative; cursor:pointer; }
-  .video-card img { width:100%; border-radius:10px; display:block; }
-  .views { position:absolute; bottom:8px; right:8px; background:rgba(0,0,0,.7); padding:2px 8px; border-radius:8px; font-size:12px; }
+  /* البحث */
+  .search-box { display:flex; gap:10px; background:#1c1c1c; padding:8px; border-radius:14px; border:1px solid #2a2a2a; }
+  .search-box input { flex:1; background:none; border:none; outline:none; color:#fff; font-size:16px; padding:8px 12px; }
+  .search-box button { background:#FE2C55; border:none; color:#fff; padding:10px 24px; border-radius:10px; font-size:15px; font-weight:bold; cursor:pointer; }
+  .search-box button:disabled { opacity:.5; }
 
-  .modal { display:none; position:fixed; inset:0; background:rgba(0,0,0,.9); z-index:100; justify-content:center; align-items:center; flex-direction:column; padding:20px; }
-  .modal video { max-width:90%; max-height:60vh; border-radius:12px; }
-  .modal-actions { display:flex; gap:12px; margin-top:15px; }
-  .btn-gray { background:#333; }
-  .close { position:absolute; top:15px; left:15px; font-size:28px; background:none; }
+  .hint { text-align:center; color:#555; font-size:13px; margin-top:10px; }
 
-  .loader { text-align:center; margin-top:20px; display:none; }
-  .spinner { width:40px; height:40px; border:4px solid #333; border-top-color:#FE2C55; border-radius:50%; animation:spin 1s linear infinite; margin:auto; }
-  @keyframes spin { to { transform:rotate(360deg);} }
-  .error { color:#FE2C55; text-align:center; margin-top:15px; display:none; }
-  @media(max-width:450px){ .stats{gap:8px} .stat{min-width:70px; padding:10px} }
+  /* رسائل */
+  .msg { text-align:center; margin-top:20px; padding:12px; border-radius:10px; display:none; }
+  .msg.error { background:#3a1119; color:#ff6b81; display:block; }
+  .msg.ok { background:#11301f; color:#4ade80; display:block; }
+  .spinner { width:36px; height:36px; border:4px solid #333; border-top-color:#FE2C55; border-radius:50%; animation:spin 1s linear infinite; margin:25px auto 0; display:none; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  /* بطاقة الحساب */
+  .profile { background:#181818; border:1px solid #2a2a2a; border-radius:18px; padding:28px 20px; margin-top:25px; display:none; text-align:center; }
+  .avatar { width:110px; height:110px; border-radius:50%; border:3px solid #FE2C55; object-fit:cover; }
+  .name { font-size:22px; font-weight:bold; margin-top:12px; }
+  .handle { color:#888; font-size:15px; }
+  .badge { color:#20D5EC; }
+  .private-tag { background:#FE2C55; color:#fff; font-size:12px; padding:3px 10px; border-radius:20px; margin-right:6px; }
+  .bio { color:#bbb; font-size:14px; margin-top:10px; line-height:1.6; }
+  .stats { display:flex; justify-content:center; gap:12px; margin-top:22px; flex-wrap:wrap; }
+  .stat { background:#222; border-radius:12px; padding:14px 10px; min-width:95px; }
+  .stat b { display:block; font-size:19px; color:#FE2C55; }
+  .stat span { font-size:12px; color:#999; }
+
+  /* الفيديوهات */
+  .section-title { margin:35px 0 15px; font-size:18px; display:none; align-items:center; gap:8px; }
+  .section-title::after { content:''; flex:1; height:1px; background:#2a2a2a; }
+  .videos { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .vcard { position:relative; border-radius:12px; overflow:hidden; cursor:pointer; aspect-ratio:3/4; background:#222; }
+  .vcard img { width:100%; height:100%; object-fit:cover; display:block; transition:.2s; }
+  .vcard:hover img { transform:scale(1.05); }
+  .vcard .views { position:absolute; bottom:6px; right:6px; background:rgba(0,0,0,.75); font-size:11px; padding:2px 8px; border-radius:12px; }
+  .vcard .dl { position:absolute; top:6px; left:6px; background:rgba(254,44,85,.9); font-size:11px; padding:3px 9px; border-radius:12px; cursor:pointer; }
+
+  /* المشغل */
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.92); display:none; z-index:99; flex-direction:column; justify-content:center; align-items:center; padding:20px; }
+  .modal video { max-width:92vw; max-height:62vh; border-radius:14px; background:#000; }
+  .modal .actions { display:flex; gap:12px; margin-top:16px; flex-wrap:wrap; justify-content:center; }
+  .modal a { text-decoration:none; }
+  .modal .actions button { padding:11px 22px; border:none; border-radius:10px; cursor:pointer; font-weight:bold; font-size:14px; }
+  .b-red { background:#FE2C55; color:#fff; }
+  .b-dark { background:#2e2e2e; color:#fff; }
+  .close-x { position:absolute; top:16px; left:16px; background:#2e2e2e; color:#fff; border:none; width:42px; height:42px; border-radius:50%; font-size:18px; cursor:pointer; }
+
+  .load-more { display:none; margin:25px auto 0; background:#2e2e2e; color:#fff; border:none; padding:12px 30px; border-radius:10px; cursor:pointer; font-size:15px; }
+
+  footer { text-align:center; color:#444; font-size:12px; margin-top:50px; }
+
+  @media(max-width:480px){
+    .stat{min-width:78px; padding:11px 6px}
+    .search-box button{padding:10px 16px}
+  }
 </style>
 </head>
 <body>
 <div class="container">
-  <h1>🎵 TikTok <span>Viewer</span></h1>
-  <p class="sub">جلب معلومات أي حساب + تنزيل الفيديوهات</p>
 
-  <div class="search">
-    <input id="user" placeholder="اسم المستخدم بدون @ مثال: tiktok" onkeydown="if(event.key==='Enter')fetchUser()">
-    <button id="btn" onclick="fetchUser()">بحث</button>
+  <header>
+    <h1>🎵 مشاهدة <b>حسابات تيك توك</b></h1>
+    <p>اكتب اسم أي حساب (نتا ولا صحابك) وشوف كلشي</p>
+  </header>
+
+  <div class="search-box">
+    <input id="user" placeholder="اسم المستخدم بدون @ ... مثال: tiktok" onkeydown="if(event.key==='Enter')search()">
+    <button id="btn" onclick="search()">بحث 🔍</button>
   </div>
+  <div class="hint">💡 مثال: khaby.lame أو willsmith</div>
 
-  <div class="error" id="error"></div>
-  <div class="loader" id="loader"><div class="spinner"></div></div>
+  <div class="spinner" id="loader"></div>
+  <div class="msg" id="msg"></div>
 
   <div class="profile" id="profile"></div>
 
+  <h2 class="section-title" id="vidTitle">🎬 الفيديوهات</h2>
   <div class="videos" id="videos"></div>
+  <button class="load-more" id="more" onclick="loadMore()">تحميل المزيد ⬇️</button>
+
 </div>
 
-<div class="modal" id="modal" onclick="if(event.target===modal)closeModal()">
-  <button class="close" onclick="closeModal()">✖</button>
-  <video id="modalVideo" controls autoplay loop></video>
-  <div class="modal-actions">
-    <a id="dlBtn" download><button>⬇️ تنزيل بدون علامة مائية</button></a>
-    <a id="dlWm" download><button class="btn-gray">⬇️ مع علامة مائية</button></a>
+<!-- المشغل -->
+<div class="modal" id="modal">
+  <button class="close-x" onclick="closeModal()">✖</button>
+  <video id="mv" controls autoplay loop></video>
+  <div class="actions">
+    <a id="dlNo" download><button class="b-red">⬇️ تنزيل بدون علامة مائية</button></a>
+    <a id="dlWm" download><button class="b-dark">⬇️ مع علامة مائية</button></a>
+    <a id="dlMp3" download><button class="b-dark">🎵 تنزيل الصوت MP3</button></a>
   </div>
 </div>
 
+<footer>صنع بحب ❤️ — البيانات من مصادر عامة</footer>
+
 <script>
-const API = 'https://www.tikwm.com/api/';
-const CDN = 'https://www.tikwm.com';
+const API  = 'https://www.tikwm.com/api/';
+const CDN  = 'https://www.tikwm.com';
+let current = '', cursor = 0, allVideos = [];
+
+const $ = id => document.getElementById(id);
 
 function fmt(n){
+  n = Number(n)||0;
   if(n >= 1e9) return (n/1e9).toFixed(1)+'B';
   if(n >= 1e6) return (n/1e6).toFixed(1)+'M';
   if(n >= 1e3) return (n/1e3).toFixed(1)+'K';
   return n;
 }
 
-async function fetchUser(){
-  const username = document.getElementById('user').value.trim().replace(/^@/,'');
-  const error = document.getElementById('error');
-  if(!username) { error.textContent='❌ اكتب اسم المستخدم'; error.style.display='block'; return; }
-  error.style.display='none';
-  document.getElementById('btn').disabled = true;
-  document.getElementById('loader').style.display='block';
-  document.getElementById('profile').style.display='none';
-  document.getElementById('videos').innerHTML='';
+function showMsg(text, ok){
+  $('msg').className = 'msg ' + (ok ? 'ok' : 'error');
+  $('msg').textContent = text;
+}
+
+async function search(){
+  const name = $('user').value.trim().replace(/^@/,'').split('?')[0];
+  if(!name){ showMsg('❌ اكتب اسم المستخدم أولاً'); return; }
+
+  $('msg').className = 'msg';
+  $('btn').disabled = true;
+  $('loader').style.display = 'block';
+  $('profile').style.display = 'none';
+  $('videos').innerHTML = '';
+  $('vidTitle').style.display = 'none';
+  $('more').style.display = 'none';
+  current = name; cursor = 0; allVideos = [];
 
   try {
-    const res = await fetch(API + 'user/info?unique_id=' + encodeURIComponent(username));
-    const data = await res.json();
-    if(!data.data || !data.data.user) throw 0;
-    const u = data.data.user, s = data.data.stats;
+    const r = await fetch(API + 'user/info?unique_id=' + encodeURIComponent(name));
+    const d = await r.json();
+    if(!d.data || !d.data.user) throw new Error();
 
-    document.getElementById('profile').innerHTML = `
-      <div class="profile-top">
-        <img class="avatar" src="${u.avatar}" onerror="this.style.display='none'">
-        <div>
-          <div class="nickname">${u.nickname} ${u.verified?'<span class="verified">✔</span>':''}</div>
-          <div class="username">@${u.uniqueId}</div>
-        </div>
-      </div>
-      <div class="bio">${u.signature||''}</div>
+    const u = d.data.user, s = d.data.stats;
+
+    $('profile').innerHTML = `
+      <img class="avatar" src="${u.avatar}" onerror="this.src='https://via.placeholder.com/110?text=?'">
+      <div class="name">${u.nickname} ${u.verified?'<span class="badge">✔</span>':''}
+        ${u.private?'<span class="private-tag">خاص</span>':''}</div>
+      <div class="handle">@${u.uniqueId}</div>
+      ${u.signature ? `<div class="bio">${u.signature}</div>` : ''}
       <div class="stats">
         <div class="stat"><b>${fmt(s.followerCount)}</b><span>متابعين</span></div>
         <div class="stat"><b>${fmt(s.followingCount)}</b><span>يتابع</span></div>
         <div class="stat"><b>${fmt(s.heartCount)}</b><span>إعجابات</span></div>
         <div class="stat"><b>${fmt(s.videoCount)}</b><span>فيديوهات</span></div>
       </div>`;
-    document.getElementById('profile').style.display='block';
-    loadVideos(username);
+    $('profile').style.display = 'block';
+    showMsg('✅ تم جلب الحساب بنجاح', true);
+    loadVideos();
   } catch(e){
-    error.textContent='❌ الحساب غير موجود أو خطأ في الاتصال';
-    error.style.display='block';
+    showMsg('❌ الحساب غير موجود أو فشل الاتصال، جرب مرة أخرى');
   }
-  document.getElementById('loader').style.display='none';
-  document.getElementById('btn').disabled = false;
+  $('loader').style.display = 'none';
+  $('btn').disabled = false;
 }
 
-async function loadVideos(username){
+async function loadVideos(){
   try {
-    const res = await fetch(API + 'user/posts?unique_id=' + encodeURIComponent(username) + '&count=15');
-    const data = await res.json();
-    const videos = data.data?.videos || [];
-    const box = document.getElementById('videos');
-    box.innerHTML = videos.map(v => `
-      <div class="video-card" onclick="openVideo('${v.video_id}')">
-        <img src="${CDN + v.cover}" loading="lazy">
-        <div class="views">▶ ${fmt(v.play_count)}</div>
+    const r = await fetch(API + `user/posts?unique_id=${encodeURIComponent(current)}&count=15&cursor=${cursor}`);
+    const d = await r.json();
+    const list = (d.data && d.data.videos) || [];
+    if(!list.length && !allVideos.length){ showMsg('ℹ️ ما كاينش فيديوهات ظاهرة في هاد الحساب'); return; }
+    allVideos = allVideos.concat(list);
+    cursor = d.data.cursor || (cursor + 15);
+
+    $('videos').innerHTML = allVideos.map((v,i)=>`
+      <div class="vcard" onclick="openVideo(${i})">
+        <img src="${CDN+v.cover}" loading="lazy" onerror="this.style.opacity=0">
+        <span class="views">▶ ${fmt(v.play_count)}</span>
+        <span class="dl" onclick="event.stopPropagation();quickDl(${i})">⬇</span>
       </div>`).join('');
-    window._videos = videos;
+    $('vidTitle').style.display = 'flex';
+    $('more').style.display = list.length >= 15 ? 'block' : 'none';
   } catch(e){}
 }
 
-function openVideo(id){
-  const v = window._videos.find(x => x.video_id === id);
-  if(!v) return;
-  modal.style.display='flex';
-  modalVideo.src = CDN + v.play;
-  dlBtn.href = CDN + v.play;
-  dlWm.href = CDN + v.wmplay;
+function openVideo(i){
+  const v = allVideos[i];
+  $('mv').src = CDN + v.play;
+  $('dlNo').href = CDN + v.play;
+  $('dlWm').href = CDN + v.wmplay;
+  $('dlMp3').href = CDN + (v.music || v.play);
+  $('modal').style.display = 'flex';
+}
+
+function quickDl(i){
+  const a = document.createElement('a');
+  a.href = CDN + allVideos[i].play;
+  a.download = current + '_' + allVideos[i].video_id + '.mp4';
+  a.click();
 }
 
 function closeModal(){
-  modal.style.display='none';
-  modalVideo.pause();
+  $('modal').style.display = 'none';
+  $('mv').pause();
 }
 </script>
 </body>
